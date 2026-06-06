@@ -27,8 +27,8 @@ A mobile-first IDE for Android, built with Kotlin and Jetpack Compose.
 
 ## AI Models Supported
 
-- `gemini-2.5-flash-lite-preview`
-- `gemini-2.5-flash-preview-05-20`
+- `gemini-3.1-flash-lite`
+- `gemini-3-flash-preview`
 
 ## Build
 
