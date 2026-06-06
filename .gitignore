@@ -1,0 +1,22 @@
+# Build outputs
+build/
+*/build/
+**/build/
+*.apk
+*.zip
+*.aab
+*.aar
+
+# Gradle cache
+.gradle/
+**/.gradle/
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.DS_Store
+
+# Sandbox
+incoming_files/
+AndroidIDE_*.zip
