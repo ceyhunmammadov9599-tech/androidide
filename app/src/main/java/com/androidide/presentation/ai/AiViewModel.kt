@@ -9,6 +9,7 @@ import com.androidide.core.agent.AgentStep
 import com.androidide.core.agent.AgentTerminalBridge
 import com.androidide.core.terminal.ShellResult
 import com.androidide.data.ai.ChatMessage
+import com.androidide.data.ai.ChatSession
 import com.androidide.data.ai.GeminiModel
 import com.androidide.data.ai.GeminiRepository
 import com.androidide.data.ai.GeminiResult
@@ -46,7 +47,8 @@ data class AiUiState(
     val errorMessage       : String?         = null,
     val agentWroteFiles    : Boolean         = false,
     val agentWorkspacePath : String          = "",
-    val isTermuxAvailable  : Boolean         = false
+    val isTermuxAvailable  : Boolean         = false,
+    val savedSessions      : List<ChatSession> = emptyList()
 )
 
 @HiltViewModel
@@ -296,7 +298,31 @@ class AiViewModel @Inject constructor(
         }
     }
 
+    fun restoreSession(session: ChatSession) {
+        _uiState.value = _uiState.value.copy(
+            messages = session.messages
+        )
+    }
+
+    fun deleteSession(session: ChatSession) {
+        _uiState.value = _uiState.value.copy(
+            savedSessions = _uiState.value.savedSessions.filter { it.id != session.id }
+        )
+    }
+
     fun clearChat() {
+        // Save current session to history before clearing
+        val current = _uiState.value.messages.filter { it.text != "Chat cleared. Ready!" }
+        if (current.size > 1) {
+            val firstUserMsg = current.firstOrNull { it.isUser }?.text ?: current.firstOrNull()?.text ?: ""
+            val session = ChatSession(
+                messageCount = current.size,
+                preview      = firstUserMsg.take(120).replace('\n', ' '),
+                messages     = current
+            )
+            val updated = (_uiState.value.savedSessions + session).takeLast(30) // keep last 30
+            _uiState.value = _uiState.value.copy(savedSessions = updated)
+        }
         _uiState.value = _uiState.value.copy(
             messages  = listOf(ChatMessage(text = "Chat cleared. Ready!", isUser = false)),
             lastSteps = emptyList()

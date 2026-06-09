@@ -88,6 +88,7 @@ class TerminalViewModel @Inject constructor(
                 "env", "printenv" -> printEnv()
                 else -> when {
                     input.startsWith("cd ") -> changeDir(input.removePrefix("cd ").trim())
+                    input.startsWith("termux-run ") -> runInRealTermux(input.removePrefix("termux-run ").trim())
                     else -> runCommand(input)
                 }
             }
@@ -151,6 +152,43 @@ class TerminalViewModel @Inject constructor(
     }
 
     // ── Internal commands ─────────────────────────────────────────────────────
+
+    /**
+     * Run a command inside the REAL F-Droid Termux via am broadcast.
+     * This is the ONLY reliable way to reach real Termux environment from another app.
+     *
+     * Requires: Termux:API or just Termux with RUN_COMMAND permission.
+     * In Termux run: termux-setup-storage (once)
+     *
+     * Usage in terminal: termux-run pkg install openjdk-17
+     *                    termux-run java -version
+     */
+    private fun runInRealTermux(command: String) {
+        appendLine(TerminalLine("→ Sending to Termux: $command", isSystem = true))
+
+        val intent = android.content.Intent().apply {
+            setClassName("com.termux", "com.termux.app.RunCommandService")
+            action = "com.termux.RUN_COMMAND"
+            putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+            putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-c", command))
+            putExtra("com.termux.RUN_COMMAND_WORKDIR", _uiState.value.workingDir.absolutePath)
+            putExtra("com.termux.RUN_COMMAND_TERMINAL", true) // open in Termux window
+            putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
+        }
+
+        try {
+            ctx.startService(intent)
+            appendLine(TerminalLine("✅ Command sent to Termux!", isSystem = true))
+            appendLine(TerminalLine("   Check the Termux app for output.", isSystem = true))
+            appendLine(TerminalLine("   Tip: After installing packages in Termux,", isSystem = true))
+            appendLine(TerminalLine("        come back here — they'll be available.", isSystem = true))
+        } catch (e: Exception) {
+            appendLine(TerminalLine("⚠️  Could not reach Termux: ${e.message}", isError = true))
+            appendLine(TerminalLine("   Make sure Termux is installed from F-Droid.", isSystem = true))
+            appendLine(TerminalLine("   Also run in Termux: termux-setup-storage", isSystem = true))
+        }
+    }
+
     private fun showHelp() {
         listOf(
             "╔══════ AndroidIDE Terminal ══════╗",
@@ -162,8 +200,13 @@ class TerminalViewModel @Inject constructor(
             "  clear         — clear screen",
             "  <any command> — runs via sh/bash",
             "",
-            "  Termux commands available if installed:",
-            "  pkg, java, python, git, gradle…",
+            "  ── Termux bridge commands ─────",
+            "  termux-run <cmd>   — run in real",
+            "                       Termux env",
+            "  Examples:",
+            "  termux-run java -version",
+            "  termux-run pkg install openjdk-17",
+            "  termux-run ./gradlew assembleDebug",
             "╚═════════════════════════════════╝"
         ).forEach { appendLine(TerminalLine(it)) }
     }

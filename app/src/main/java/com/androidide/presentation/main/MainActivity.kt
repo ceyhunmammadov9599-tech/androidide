@@ -262,6 +262,8 @@ private fun IDELayout() {
                     onStop             = { aiVm.stopAgent() },
                     onClearChat        = { aiVm.clearChat() },
                     onSwitchToTerminal = { activeTab = BottomTab.TERMINAL },
+                    onRestoreSession   = { aiVm.restoreSession(it) },
+                    onDeleteSession    = { aiVm.deleteSession(it) },
                     modifier           = Modifier.fillMaxSize()
                 )
                 BottomTab.GIT -> GitPanel(

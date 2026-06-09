@@ -159,3 +159,11 @@ data class ChatMessage(
     val isUser    : Boolean,
     val timestamp : Long = System.currentTimeMillis()
 )
+
+data class ChatSession(
+    val id           : String = java.util.UUID.randomUUID().toString(),
+    val timestamp    : Long   = System.currentTimeMillis(),
+    val messageCount : Int,
+    val preview      : String,
+    val messages     : List<ChatMessage> = emptyList()
+)
